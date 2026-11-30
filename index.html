@@ -162,6 +162,26 @@
   .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
   .form-row input, .form-row select, .form-row textarea { flex: 1; }
 
+  /* Text color picker swatches */
+  .text-color-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .text-color-swatch {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    cursor: pointer;
+  }
+  .text-color-swatch:hover {
+    transform: scale(1.15);
+    border-color: #fff;
+  }
+
   /* Phases Container */
   .phase-card {
     background: var(--card-bg);
@@ -383,6 +403,23 @@
   }
   .wv-card-name { font-weight: 700; font-size: 15px; color: #f8fafc; }
   .wv-card-desc { font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+
+  /* POP-UP MODAL: ONDERDEEL BEWERKEN */
+  #editPhaseModal {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(8px);
+    display: flex; justify-content: center; align-items: center; z-index: 1250; padding: 20px;
+  }
+  .edit-phase-modal-card {
+    background: #1e293b; border: 1px solid var(--border); border-radius: 18px;
+    width: 100%; max-width: 640px; max-height: 90vh; display: flex; flex-direction: column;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6); overflow: hidden;
+  }
+  #editPhaseModal input:not([type="color"]),
+  #editPhaseModal select,
+  #editPhaseModal textarea {
+    background: #0f172a;
+    width: 100%;
+  }
 
   /* Bottom Bar */
   .inleider-bar {
@@ -859,6 +896,34 @@
   </div>
 </div>
 
+<!-- POP-UP MODAL: ONDERDEEL BEWERKEN -->
+<div id="editPhaseModal" class="hidden">
+  <div class="edit-phase-modal-card">
+    <div class="modal-top">
+      <div>
+        <h2 style="font-size:18px; color:#a5b4fc; display:flex; align-items:center; gap:8px;">
+          ✏️ Onderdeel bewerken
+        </h2>
+        <p id="editPhaseTypeSubtitle" style="font-size:12px; color:var(--text-muted); margin-top:2px;"></p>
+      </div>
+      <button id="btnCloseEditPhaseModal" class="btn-secondary" style="padding:6px 12px; font-weight:700;">✕ Sluiten</button>
+    </div>
+
+    <div class="modal-scroll-area" style="gap:14px;">
+      <div>
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Titel of kop van dit onderdeel:</label>
+        <input type="text" id="editPhaseTitleInput" placeholder="Titel of kop van dit onderdeel...">
+      </div>
+      <div id="editPhaseSpecificInputs"></div>
+    </div>
+
+    <div style="padding:14px 24px; border-top:1px solid var(--border); background:#0f172a; display:flex; justify-content:flex-end; gap:10px;">
+      <button id="btnCancelEditPhase" class="btn-secondary">Annuleren</button>
+      <button id="btnSaveEditPhase" class="btn-push" style="font-size:14px; padding:10px 18px;">💾 Wijzigingen opslaan</button>
+    </div>
+  </div>
+</div>
+
 <!-- Onderbalk voor inleider met Deelnemers-Resetknop -->
 <div id="inleiderToolbar" class="inleider-bar hidden">
   <span style="font-size:13px; color:#cbd5e1;">Inleidersbediening:</span>
@@ -903,6 +968,7 @@ let selectedLessonId = null;   // De inleiding die de inleider bekijkt/bewerkt
 let activePushedLessonId = null; // De inleiding die live staat voor deelnemers
 let cachedSortedPhases = [];
 const canvasStateMap = {};
+let editingPhaseContext = null; // Context voor bewerken van een onderdeel
 
 const $ = s => document.querySelector(s);
 
@@ -1027,11 +1093,41 @@ $('#btnUnpushLesson').onclick = async () => {
 };
 
 // =====================================================
-// FASEN TOEVOEGEN & HERORDENEN
+// FASEN TOEVOEGEN, BEWERKEN & HERORDENEN
 // =====================================================
 
 const phaseSelect = $('#phaseTypeSelect');
 const specificDiv = $('#phaseSpecificInputs');
+
+function renderTextColorControlsHtml(inputId) {
+  return `
+    <div class="text-color-controls">
+      <span style="font-size:12px; color:var(--text-muted);">Tekstkleur:</span>
+      <input type="color" id="${inputId}" value="#f8fafc" title="Kies tekstkleur" style="width:36px; height:26px; padding:2px; cursor:pointer; background:#0f172a;">
+      <button type="button" class="text-color-swatch" data-color="#f8fafc" title="Standaard wit" style="background:#f8fafc;"></button>
+      <button type="button" class="text-color-swatch" data-color="#fef08a" title="Geel" style="background:#fef08a;"></button>
+      <button type="button" class="text-color-swatch" data-color="#7dd3fc" title="Lichtblauw" style="background:#7dd3fc;"></button>
+      <button type="button" class="text-color-swatch" data-color="#86efac" title="Lichtgroen" style="background:#86efac;"></button>
+      <button type="button" class="text-color-swatch" data-color="#fda4af" title="Zachtrood" style="background:#fda4af;"></button>
+    </div>`;
+}
+
+function bindTextColorControls(containerEl, colorInputId, textareaId, initialColor = '#f8fafc') {
+  const colorInp = containerEl.querySelector(`#${colorInputId}`);
+  const textArea = containerEl.querySelector(`#${textareaId}`);
+  if (!colorInp || !textArea) return;
+
+  const applyColor = (hex) => {
+    colorInp.value = hex;
+    textArea.style.color = hex;
+  };
+
+  applyColor(initialColor);
+  colorInp.oninput = (e) => applyColor(e.target.value);
+  containerEl.querySelectorAll('.text-color-swatch').forEach(btn => {
+    btn.onclick = () => applyColor(btn.dataset.color);
+  });
+}
 
 function renderSpecificInputs() {
   const val = phaseSelect.value;
@@ -1039,8 +1135,11 @@ function renderSpecificInputs() {
   if (val === 'text') {
     html = `
       <div style="margin-top:8px;">
-        <label style="font-size:12px; color:var(--text-muted);">Tekst (gebruik <b>*dik*</b> en <i>_cursief_</i>):</label>
-        <textarea id="textPhaseInput" rows="5" style="width:100%; margin-top:4px;" placeholder="Voer hier de bijbeltekst of toelichting in..."></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
+          <label style="font-size:12px; color:var(--text-muted);">Tekst (gebruik <b>*dik*</b> en <i>_cursief_</i>):</label>
+          ${renderTextColorControlsHtml('textColorInput')}
+        </div>
+        <textarea id="textPhaseInput" rows="5" style="width:100%;" placeholder="Voer hier de bijbeltekst of toelichting in..."></textarea>
       </div>`;
   } else if (val === 'youtube') {
     html = `<input type="text" id="ytPhaseInput" placeholder="YouTube URL (bijv. https://www.youtube.com/watch?v=...)" style="width:100%; margin-top:8px;">`;
@@ -1082,6 +1181,9 @@ function renderSpecificInputs() {
     }
   }
   specificDiv.innerHTML = html;
+  if (val === 'text') {
+    bindTextColorControls(specificDiv, 'textColorInput', 'textPhaseInput', '#f8fafc');
+  }
 }
 phaseSelect.onchange = renderSpecificInputs;
 renderSpecificInputs();
@@ -1100,6 +1202,7 @@ $('#btnAddPhase').onclick = async () => {
 
   if (type === 'text') {
     data.content = $('#textPhaseInput').value;
+    data.textColor = $('#textColorInput')?.value || '#f8fafc';
   } else if (type === 'youtube') {
     data.url = cleanYoutubeUrl($('#ytPhaseInput').value);
   } else if (type === 'open_question') {
@@ -1169,6 +1272,218 @@ function getCurrentLessonId() {
 }
 
 // =====================================================
+// POP-UP MODAL: ONDERDEEL BEWERKEN (ALLE 7 + 25 TYPES)
+// =====================================================
+const editPhaseModal = $('#editPhaseModal');
+
+function closeEditPhaseModal() {
+  editPhaseModal.classList.add('hidden');
+  editingPhaseContext = null;
+  $('#editPhaseSpecificInputs').innerHTML = '';
+}
+
+$('#btnCloseEditPhaseModal').onclick = closeEditPhaseModal;
+$('#btnCancelEditPhase').onclick = closeEditPhaseModal;
+
+editPhaseModal.onclick = (e) => {
+  if (e.target === editPhaseModal) {
+    closeEditPhaseModal();
+  }
+};
+
+window.openEditPhaseModal = (phaseId) => {
+  if (currentUser.role !== 'inleider') return;
+  const lessonId = getCurrentLessonId();
+  if (!lessonId) return;
+
+  const phase = allLessons[lessonId]?.phases?.[phaseId];
+  if (!phase) return;
+
+  editingPhaseContext = { lessonId, phaseId, phase };
+
+  const opt = Array.from(phaseSelect.options).find(o => o.value === phase.type);
+  $('#editPhaseTypeSubtitle').textContent = opt ? `Type: ${opt.text}` : `Type: ${phase.type}`;
+  $('#editPhaseTitleInput').value = phase.title || '';
+
+  const container = $('#editPhaseSpecificInputs');
+  const type = phase.type;
+
+  if (type === 'text') {
+    const currentColor = /^#[0-9a-fA-F]{6}$/.test(phase.textColor || '') ? phase.textColor : '#f8fafc';
+    container.innerHTML = `
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:4px;">
+          <label style="font-size:12px; color:var(--text-muted);">Tekst (gebruik <b>*dik*</b> en <i>_cursief_</i>):</label>
+          ${renderTextColorControlsHtml('editTextColorInput')}
+        </div>
+        <textarea id="editTextPhaseInput" rows="7" placeholder="Voer hier de bijbeltekst of toelichting in..."></textarea>
+      </div>`;
+    $('#editTextPhaseInput').value = phase.content || '';
+    bindTextColorControls(container, 'editTextColorInput', 'editTextPhaseInput', currentColor);
+  } else if (type === 'youtube') {
+    container.innerHTML = `
+      <div>
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">YouTube URL:</label>
+        <input type="text" id="editYtPhaseInput" placeholder="YouTube URL (bijv. https://www.youtube.com/watch?v=...)">
+      </div>`;
+    $('#editYtPhaseInput').value = phase.url || '';
+  } else if (type === 'open_question') {
+    container.innerHTML = `
+      <div>
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Open vraag:</label>
+        <input type="text" id="editOpenQPhaseInput" placeholder="Stel een open vraag aan de deelnemers...">
+      </div>`;
+    $('#editOpenQPhaseInput').value = phase.question || '';
+  } else if (type === 'quiz') {
+    container.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Soort quizvraag:</label>
+          <select id="editQuizTypeInput">
+            <option value="mc">Multiple Choice</option>
+            <option value="tf">Waar / Niet Waar</option>
+            <option value="open">Korte Open Vraag</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">De quizvraag:</label>
+          <input type="text" id="editQuizQuestionInput" placeholder="De quizvraag...">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Opties met komma scheiden (alleen bij Multiple Choice):</label>
+          <input type="text" id="editQuizOptionsInput" placeholder="Optie 1, Optie 2, Optie 3">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Het juiste antwoord:</label>
+          <input type="text" id="editQuizCorrectInput" placeholder="Het juiste antwoord...">
+        </div>
+      </div>`;
+    $('#editQuizTypeInput').value = phase.quizType || 'mc';
+    $('#editQuizQuestionInput').value = phase.question || '';
+    $('#editQuizOptionsInput').value = Array.isArray(phase.options) ? phase.options.join(', ') : (phase.options || '');
+    $('#editQuizCorrectInput').value = phase.correct || '';
+  } else if (type === 'website') {
+    container.innerHTML = `
+      <div>
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Website URL:</label>
+        <input type="text" id="editWebPhaseInput" placeholder="Website URL (https://...)">
+      </div>`;
+    $('#editWebPhaseInput').value = phase.url || '';
+  } else if (type === 'digibord') {
+    container.innerHTML = `
+      <div style="font-size:13px; color:var(--text-muted); background:rgba(15,23,42,0.6); padding:12px; border-radius:8px; border:1px solid var(--border);">
+        Dit is een interactief Digibord. Je kunt hierboven de titel van dit onderdeel aanpassen.
+      </div>`;
+  } else if (type === 'image') {
+    const isDataImg = typeof phase.img === 'string' && phase.img.startsWith('data:');
+    container.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        ${phase.img ? `
+          <div>
+            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Huidige afbeelding:</label>
+            <img id="editImgPreview" style="max-width:100%; max-height:150px; border-radius:8px; border:1px solid var(--border); display:block;">
+          </div>
+        ` : ''}
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">
+            ${isDataImg ? 'Nieuwe afbeelding URL (laat leeg om geüploade afbeelding te behouden):' : 'Afbeelding URL (https://...):'}
+          </label>
+          <input type="text" id="editImgUrlInput" placeholder="Afbeelding URL (https://...)">
+        </div>
+        <div>
+          <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Of upload een nieuwe afbeelding:</label>
+          <input type="file" id="editImgFileInput" accept="image/*">
+        </div>
+      </div>`;
+    if (phase.img && $('#editImgPreview')) {
+      $('#editImgPreview').src = phase.img;
+    }
+    if (!isDataImg) {
+      $('#editImgUrlInput').value = phase.img || '';
+    }
+  } else {
+    let extraHtml = '';
+    if (type === 'over_de_streep') {
+      extraHtml = `
+        <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:180px;">
+            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Linkerkant:</label>
+            <input type="text" id="editSpecMinInput" placeholder="Linkerkant (bijv. Helemaal Oneens)">
+          </div>
+          <div style="flex:1; min-width:180px;">
+            <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Rechterkant:</label>
+            <input type="text" id="editSpecMaxInput" placeholder="Rechterkant (bijv. Helemaal Eens)">
+          </div>
+        </div>`;
+    }
+    container.innerHTML = `
+      <div>
+        <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:4px;">Instructie, vraag of stelling voor deze werkvorm:</label>
+        <textarea id="editWerkvormPromptInput" rows="5" placeholder="Vul hier de toelichting of stelling in..."></textarea>
+      </div>
+      ${extraHtml}`;
+    $('#editWerkvormPromptInput').value = phase.prompt || phase.question || '';
+    if (type === 'over_de_streep') {
+      $('#editSpecMinInput').value = phase.minLabel || 'Helemaal Oneens';
+      $('#editSpecMaxInput').value = phase.maxLabel || 'Helemaal Eens';
+    }
+  }
+
+  editPhaseModal.classList.remove('hidden');
+};
+
+$('#btnSaveEditPhase').onclick = async () => {
+  if (!editingPhaseContext) return;
+  const { lessonId, phaseId, phase } = editingPhaseContext;
+  const type = phase.type;
+
+  const opt = Array.from(phaseSelect.options).find(o => o.value === type);
+  const fallbackTitle = opt ? opt.text : type;
+  const title = $('#editPhaseTitleInput').value.trim() || fallbackTitle;
+
+  const updates = { title };
+
+  if (type === 'text') {
+    updates.content = $('#editTextPhaseInput').value;
+    updates.textColor = $('#editTextColorInput')?.value || '#f8fafc';
+  } else if (type === 'youtube') {
+    updates.url = cleanYoutubeUrl($('#editYtPhaseInput').value.trim());
+  } else if (type === 'open_question') {
+    updates.question = $('#editOpenQPhaseInput').value;
+  } else if (type === 'quiz') {
+    updates.quizType = $('#editQuizTypeInput').value;
+    updates.question = $('#editQuizQuestionInput').value;
+    updates.options = $('#editQuizOptionsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+    updates.correct = $('#editQuizCorrectInput').value.trim();
+  } else if (type === 'website') {
+    updates.url = $('#editWebPhaseInput').value.trim();
+  } else if (type === 'digibord') {
+    // Alleen de titel wordt bijgewerkt
+  } else if (type === 'image') {
+    const file = $('#editImgFileInput').files[0];
+    const urlVal = $('#editImgUrlInput').value.trim();
+    const wasDataImg = typeof phase.img === 'string' && phase.img.startsWith('data:');
+    if (file) {
+      updates.img = await toBase64(file);
+    } else if (urlVal) {
+      updates.img = urlVal;
+    } else if (!wasDataImg) {
+      updates.img = '';
+    }
+  } else {
+    updates.prompt = $('#editWerkvormPromptInput').value;
+    if (type === 'over_de_streep') {
+      updates.minLabel = $('#editSpecMinInput').value.trim() || 'Helemaal Oneens';
+      updates.maxLabel = $('#editSpecMaxInput').value.trim() || 'Helemaal Eens';
+    }
+  }
+
+  await update(ref(db, `lessons/${lessonId}/phases/${phaseId}`), updates);
+  closeEditPhaseModal();
+  showToast("Onderdeel bijgewerkt ✓");
+};
+
+// =====================================================
 // POP-UP MODAL: 25 WERKVOORBEELDEN BEHEER
 // =====================================================
 const werkvormenModal = $('#werkvormenModal');
@@ -1192,6 +1507,9 @@ werkvormenModal.onclick = (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !werkvormenModal.classList.contains('hidden')) {
     werkvormenModal.classList.add('hidden');
+  }
+  if (e.key === 'Escape' && !editPhaseModal.classList.contains('hidden')) {
+    closeEditPhaseModal();
   }
 });
 
@@ -1350,6 +1668,7 @@ function updateAppView() {
         </div>
         ${currentUser.role === 'inleider' ? `
           <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn-reorder" onclick="window.openEditPhaseModal('${id}')" title="Bewerk dit onderdeel">✏️ Bewerken</button>
             <button class="btn-reorder" onclick="window.movePhase('${id}', -1)" ${index === 0 ? 'disabled' : ''} title="Verplaats naar boven">⬆ Omhoog</button>
             <button class="btn-reorder" onclick="window.movePhase('${id}', 1)" ${index === cachedSortedPhases.length - 1 ? 'disabled' : ''} title="Verplaats naar beneden">⬇ Omlaag</button>
             <button class="btn-danger" style="padding:5px 8px; font-size:12px;" onclick="window.removePhase('${id}')">✕</button>
@@ -1374,9 +1693,11 @@ function renderPhaseContent(lessonId, phaseId, phase) {
   const promptText = escapeHtml(phase.prompt || phase.question || '');
 
   switch(phase.type) {
-    case 'text':
-      target.innerHTML = `<div class="rich-content">${formatRichText(phase.content || '')}</div>`;
+    case 'text': {
+      const safeColor = /^#[0-9a-fA-F]{6}$/.test(phase.textColor || '') ? phase.textColor : '#f8fafc';
+      target.innerHTML = `<div class="rich-content" style="color:${safeColor};">${formatRichText(phase.content || '')}</div>`;
       break;
+    }
 
     case 'youtube':
       target.innerHTML = `

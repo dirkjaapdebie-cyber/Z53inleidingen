@@ -30,6 +30,12 @@
     display: flex;
     flex-direction: column;
   }
+  body.participant-mode {
+    background:
+      radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.18), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.14), transparent 45%),
+      #0b1120;
+  }
 
   .hidden { display: none !important; }
 
@@ -58,18 +64,19 @@
     border: none;
     transition: all 0.2s;
   }
-  button:hover { background: var(--accent-hover); }
+  button:hover:not(:disabled) { background: var(--accent-hover); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-secondary { background: #334155; }
-  .btn-secondary:hover { background: #475569; }
+  .btn-secondary:hover:not(:disabled) { background: #475569; }
   .btn-danger { background: #ef4444; }
-  .btn-danger:hover { background: #dc2626; }
+  .btn-danger:hover:not(:disabled) { background: #dc2626; }
   .btn-push {
     background: linear-gradient(135deg, #10b981, #059669);
     box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
     font-size: 15px;
     font-weight: 700;
   }
-  .btn-push:hover { background: linear-gradient(135deg, #059669, #047857); transform: scale(1.02); }
+  .btn-push:hover:not(:disabled) { background: linear-gradient(135deg, #059669, #047857); transform: scale(1.02); }
 
   /* Login Card */
   #loginScreen {
@@ -93,13 +100,16 @@
 
   /* Header */
   header {
-    background: #1e293b;
+    background: rgba(30, 41, 59, 0.92);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
     padding: 12px 24px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     position: sticky; top: 0; z-index: 100;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   .logo-title { font-weight: 700; font-size: 18px; color: #818cf8; display: flex; align-items: center; gap: 8px; }
 
@@ -109,7 +119,10 @@
     max-width: 1100px;
     margin: 0 auto;
     width: 100%;
-    padding: 24px 16px 80px;
+    padding: 24px 16px 90px;
+  }
+  body.participant-mode main {
+    padding-bottom: 40px;
   }
 
   /* PUSH & Management Box */
@@ -131,6 +144,27 @@
     border-top: 1px solid var(--border);
     margin: 4px 0;
   }
+  .live-slide-panel {
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #10b981;
+    display: inline-block;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: livePulse 1.8s infinite;
+  }
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+
   .status-badge {
     padding: 5px 12px;
     border-radius: 999px;
@@ -138,6 +172,7 @@
     font-weight: 700;
     display: inline-flex;
     align-items: center;
+    gap: 6px;
   }
   .status-badge.live {
     background: rgba(16, 185, 129, 0.2);
@@ -182,7 +217,7 @@
     border-color: #fff;
   }
 
-  /* Phases Container */
+  /* Phases Container (Inleider cards) */
   .phase-card {
     background: var(--card-bg);
     border: 1px solid var(--border);
@@ -190,6 +225,11 @@
     padding: 24px;
     margin-bottom: 24px;
     animation: fadeUp 0.3s ease;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .phase-card.is-live-slide {
+    border: 2px solid #10b981;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.18);
   }
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(12px); }
@@ -230,6 +270,159 @@
   .btn-reorder:hover:not(:disabled) { background: #475569; color: #fff; }
   .btn-reorder:disabled { opacity: 0.3; cursor: not-allowed; }
 
+  /* ===================================================== */
+  /* DEELNEMER PRESENTATIEMODUS (APART SCHERM PER ONDERDEEL) */
+  /* ===================================================== */
+  .participant-waiting-card {
+    max-width: 560px;
+    margin: 40px auto;
+    background: linear-gradient(160deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    border-radius: 22px;
+    padding: 46px 28px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .waiting-orb {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    background: rgba(99, 102, 241, 0.15);
+    border: 1px solid rgba(129, 140, 248, 0.4);
+    animation: livePulse 2.2s infinite;
+  }
+
+  .participant-stage {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .participant-progress-box {
+    background: rgba(30, 41, 59, 0.72);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .participant-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .slide-category-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(var(--slide-accent-rgb, 99, 102, 241), 0.15);
+    color: var(--slide-accent, #818cf8);
+    border: 1px solid rgba(var(--slide-accent-rgb, 99, 102, 241), 0.4);
+  }
+  .slide-step-counter {
+    font-size: 13px;
+    font-weight: 700;
+    color: #cbd5e1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slide-progress-track {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .slide-progress-segment {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    transition: all 0.3s ease;
+  }
+  .slide-progress-segment.done {
+    background: rgba(var(--slide-accent-rgb, 99, 102, 241), 0.45);
+  }
+  .slide-progress-segment.active {
+    background: var(--slide-accent, #818cf8);
+    box-shadow: 0 0 12px rgba(var(--slide-accent-rgb, 99, 102, 241), 0.75);
+  }
+
+  .participant-slide-card {
+    background: linear-gradient(165deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.97));
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-top: 4px solid var(--slide-accent, #818cf8);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.48), 0 0 40px rgba(var(--slide-accent-rgb, 99, 102, 241), 0.1);
+    animation: slideStageIn 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slideStageIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.99); }
+    to { opacity: 1; transform: none; }
+  }
+  .participant-slide-title {
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .participant-slide-card .rich-content {
+    font-size: 18px;
+    line-height: 1.8;
+    background: rgba(15, 23, 42, 0.55);
+    padding: 20px 22px;
+    border-radius: 14px;
+    border-left: 4px solid var(--slide-accent, #818cf8);
+  }
+  .participant-slide-card .werkvorm-prompt {
+    background: rgba(var(--slide-accent-rgb, 99, 102, 241), 0.1);
+    border-left: 4px solid var(--slide-accent, #818cf8);
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 16px;
+    color: #f1f5f9;
+    margin-bottom: 18px;
+  }
+  .participant-slide-footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+
+  @media (max-width: 600px) {
+    .participant-slide-card {
+      padding: 20px 16px;
+      border-radius: 16px;
+    }
+    .participant-slide-card .rich-content {
+      font-size: 16px;
+      padding: 16px;
+    }
+  }
+
   /* Text phase styling */
   .rich-content { line-height: 1.7; font-size: 16px; }
 
@@ -255,7 +448,7 @@
   /* Quiz Styles */
   .quiz-option {
     display: block; width: 100%; text-align: left;
-    margin: 6px 0; background: #334155; padding: 10px 14px;
+    margin: 6px 0; background: #334155; padding: 12px 16px;
   }
   .quiz-option:hover { background: #475569; }
   .quiz-score-badge {
@@ -294,6 +487,7 @@
     backdrop-filter: blur(8px);
     padding: 8px 12px; border-radius: 8px; display: flex; gap: 8px; align-items: center;
     border: 1px solid var(--border);
+    flex-wrap: wrap;
   }
   .sticky-note {
     position: absolute;
@@ -424,8 +618,11 @@
   /* Bottom Bar */
   .inleider-bar {
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: #1e293b; border-top: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
     padding: 10px 20px; display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; flex-wrap: wrap;
     z-index: 200;
   }
 
@@ -512,6 +709,24 @@
         </div>
       </div>
 
+      <!-- Live Schermbesturing (zichtbaar zodra een inleiding live staat) -->
+      <div id="liveSlideControlPanel" class="live-slide-panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div style="font-size:13px; font-weight:700; color:#34d399; display:flex; align-items:center; gap:8px;">
+            <span class="live-dot"></span>
+            <span id="liveSlideTitleLabel">📺 Live Schermbesturing</span>
+          </div>
+          <button id="btnToggleFocusMode" class="btn-secondary" style="padding:6px 12px; font-size:12px; font-weight:700;" title="Toon op je eigen scherm alleen het huidige live onderdeel">
+            🎯 Focusmodus: Uit
+          </button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="btnPrevPhase" class="btn-secondary" style="font-weight:700; white-space:nowrap;">⬅ Vorige scherm</button>
+          <select id="livePhaseSelector" style="flex:1; min-width:200px; font-weight:600;"></select>
+          <button id="btnNextPhase" class="btn-push" style="font-size:14px; padding:10px 18px; white-space:nowrap;">Volgende scherm ➔</button>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -570,10 +785,17 @@
   </div>
 
   <!-- Wachtscherm voor deelnemers als er nog niets live staat -->
-  <div id="waitingScreen" class="hidden" style="text-align:center; padding:70px 20px; color:#94a3b8;">
-    <div style="font-size:54px; margin-bottom:14px;">⏳</div>
-    <h2 style="color:#f8fafc; margin-bottom:8px;">Wachten op de inleider...</h2>
-    <p>De inleider heeft nog geen inleiding live gezet. Zodra de inleiding wordt gestart verschijnt hij direct hier!</p>
+  <div id="waitingScreen" class="hidden">
+    <div class="participant-waiting-card">
+      <div class="waiting-orb">📖</div>
+      <h2 style="color:#f8fafc; margin-bottom:10px; font-size:22px;">Welkom bij de bijbelstudie!</h2>
+      <p style="color:#cbd5e1; line-height:1.6; font-size:15px;">
+        De inleider heeft de presentatie nog niet gestart. Zodra het eerste scherm wordt geopend, verschijnt dat hier vanzelf.
+      </p>
+      <div style="margin-top:20px; font-size:12px; color:#94a3b8;">
+        👥 <span id="waitingOnlineCount">0</span> deelnemers online
+      </div>
+    </div>
   </div>
 
   <!-- Realtime weergave van de fases -->
@@ -924,9 +1146,14 @@
   </div>
 </div>
 
-<!-- Onderbalk voor inleider met Deelnemers-Resetknop -->
+<!-- Onderbalk voor inleider met Schermbesturing & Deelnemers-Resetknop -->
 <div id="inleiderToolbar" class="inleider-bar hidden">
-  <span style="font-size:13px; color:#cbd5e1;">Inleidersbediening:</span>
+  <div id="bottomSlideControls" class="hidden" style="display:flex; align-items:center; gap:8px;">
+    <button id="btnBottomPrevPhase" class="btn-secondary" style="padding:6px 12px; font-size:13px;">⬅ Vorige</button>
+    <span id="bottomSlideCounter" style="font-size:13px; font-weight:700; color:#a5b4fc; min-width:74px; text-align:center;">0 / 0</span>
+    <button id="btnBottomNextPhase" class="btn-push" style="padding:6px 14px; font-size:13px;">Volgende ➔</button>
+  </div>
+  <span id="inleiderBarLabel" style="font-size:13px; color:#cbd5e1;">Inleidersbediening:</span>
   <div style="display:flex; gap:10px;">
     <button id="btnResetParticipants" class="btn-danger" title="Verwijdert uitsluitend de deelnemerslijst en antwoorden, alle ontworpen inleidingen blijven 100% bewaard">
       ⚠️ Deelnemers Resetten
@@ -964,19 +1191,58 @@ let currentUser = {
 };
 
 let allLessons = {};
-let selectedLessonId = null;   // De inleiding die de inleider bekijkt/bewerkt
+let selectedLessonId = null;     // De inleiding die de inleider bekijkt/bewerkt
 let activePushedLessonId = null; // De inleiding die live staat voor deelnemers
+let activePhaseId = null;        // Het actieve scherm dat deelnemers nu zien
 let cachedSortedPhases = [];
+let onlineParticipantsCount = 0;
 const canvasStateMap = {};
-let editingPhaseContext = null; // Context voor bewerken van een onderdeel
+let editingPhaseContext = null;  // Context voor bewerken van een onderdeel
+let phaseCleanups = [];
+let leaderFocusMode = false;
+let pendingLeaderScrollToActive = false;
+let lastRenderedParticipantPhaseId = null;
 
 const $ = s => document.querySelector(s);
+
+function registerPhaseCleanup(fn) {
+  if (typeof fn === 'function') phaseCleanups.push(fn);
+}
+
+function clearPhaseCleanups() {
+  phaseCleanups.forEach(fn => {
+    try { fn(); } catch (e) {}
+  });
+  phaseCleanups = [];
+  Object.keys(canvasStateMap).forEach(k => delete canvasStateMap[k]);
+}
 
 function showToast(msg) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Categorie-thema voor het deelnemersscherm
+function getPhaseTheme(type) {
+  if (type === 'text') return { label: '📖 Tekst & Overdenking', color: '#818cf8', rgb: '129, 140, 248' };
+  if (type === 'youtube') return { label: '🎥 Video', color: '#38bdf8', rgb: '56, 189, 248' };
+  if (type === 'website') return { label: '🌐 Externe Bron', color: '#38bdf8', rgb: '56, 189, 248' };
+  if (type === 'image') return { label: '🖼️ Beeldmateriaal', color: '#60a5fa', rgb: '96, 165, 250' };
+  if (type === 'open_question') return { label: '💬 Groepsgesprek', color: '#a78bfa', rgb: '167, 139, 250' };
+  if (type === 'quiz') return { label: '❓ Interactieve Quiz', color: '#34d399', rgb: '52, 211, 153' };
+  if (type === 'digibord') return { label: '🖊️ Gezamenlijk Digibord', color: '#f472b6', rgb: '244, 114, 182' };
+  if (['gebedscarrousel', 'lectio_divina', 'zegen_doorgeven'].includes(type)) {
+    return { label: '🙏 Gebed & Bezinning', color: '#fbbf24', rgb: '251, 191, 36' };
+  }
+  if (['koffer_prullenbak', 'brief_schrijven', 'smart_actiekaart', 'waarom_ketting', 'postit_actiemuur'].includes(type)) {
+    return { label: '🎯 Toepassing & Actie', color: '#2dd4bf', rgb: '45, 212, 191' };
+  }
+  if (['tijdlijn_curve', 'hot_seat', 'fototafel', 'kritische_bril', 'voorwerpenles', 'teken_de_kern'].includes(type)) {
+    return { label: '🎨 Creatief & Inleven', color: '#f472b6', rgb: '244, 114, 182' };
+  }
+  return { label: '💡 Samen Ontdekken', color: '#60a5fa', rgb: '96, 165, 250' };
 }
 
 // Inlog & Rolselectie
@@ -1007,9 +1273,12 @@ $('#btnStart').onclick = () => {
   $('#roleIndicator').textContent = currentUser.role === 'inleider' ? '⭐ Inleider' : '👤 Deelnemer';
 
   if (currentUser.role === 'inleider') {
+    document.body.classList.remove('participant-mode');
     $('#inleiderPushBox').classList.remove('hidden');
     $('#builderSection').classList.remove('hidden');
     $('#inleiderToolbar').classList.remove('hidden');
+  } else {
+    document.body.classList.add('participant-mode');
   }
 
   initAppSync();
@@ -1019,7 +1288,12 @@ $('#btnStart').onclick = () => {
 onValue(ref(db, 'session/participants'), snap => {
   const users = snap.val() || {};
   const list = Object.values(users);
+  onlineParticipantsCount = list.length;
   $('#onlineCounter').textContent = list.length;
+  const waitCnt = $('#waitingOnlineCount');
+  if (waitCnt) waitCnt.textContent = list.length;
+  const stageCnt = $('#stageOnlineCount');
+  if (stageCnt) stageCnt.textContent = list.length;
   $('#onlineList').innerHTML = list.map(u => `<span style="background:#334155; padding:2px 8px; border-radius:4px; font-size:11px;">${escapeHtml(u.name)}</span>`).join('');
 });
 
@@ -1058,7 +1332,10 @@ $('#btnDeleteLesson').onclick = async () => {
   if (!confirm(`Weet je zeker dat je "${currentTitle}" en alle bijbehorende fases wilt verwijderen?`)) return;
 
   if (activePushedLessonId === selectedLessonId) {
-    await remove(ref(db, 'session/activeLessonId'));
+    await update(ref(db, 'session'), {
+      activeLessonId: null,
+      activePhaseId: null
+    });
   }
   await remove(ref(db, `lessons/${selectedLessonId}`));
   selectedLessonId = null;
@@ -1071,14 +1348,22 @@ $('#lessonSelector').onchange = (e) => {
   updateInleiderView();
 };
 
-// DE PUSH KNOP: Pusht uitsluitend de gekozen inleiding naar alle deelnemers!
+// DE PUSH KNOP: Pusht de gekozen inleiding naar alle deelnemers en opent het 1e scherm!
 $('#btnPushToParticipants').onclick = async () => {
   if (!selectedLessonId) return alert("Selecteer of maak eerst een inleiding aan!");
   
-  await set(ref(db, 'session/activeLessonId'), selectedLessonId);
+  const sorted = getSortedPhasesForLesson(selectedLessonId);
+  let targetPhaseId = sorted[0]?.id || null;
+  if (selectedLessonId === activePushedLessonId && activePhaseId && sorted.some(p => p.id === activePhaseId)) {
+    targetPhaseId = activePhaseId;
+  }
+
+  await update(ref(db, 'session'), {
+    activeLessonId: selectedLessonId,
+    activePhaseId: targetPhaseId
+  });
   const title = allLessons[selectedLessonId]?.title || 'inleiding';
   showToast(`🚀 "${title}" is nu live gepusht naar alle deelnemers!`);
-  updateInleiderView();
 };
 
 // DE UNPUSH KNOP: Haalt de actieve inleiding weg bij de deelnemers
@@ -1087,8 +1372,65 @@ $('#btnUnpushLesson').onclick = async () => {
     showToast("Er staat momenteel geen inleiding live.");
     return;
   }
-  await remove(ref(db, 'session/activeLessonId'));
+  leaderFocusMode = false;
+  await update(ref(db, 'session'), {
+    activeLessonId: null,
+    activePhaseId: null
+  });
   showToast("⏹️ Inleiding is unpushed (deelnemers zien weer het wachtscherm) ✓");
+};
+
+// =====================================================
+// LIVE SCHERMBESTURING VOOR INLEIDER (SCHERM VOOR SCHERM)
+// =====================================================
+
+function getSortedPhasesForLesson(lessonId) {
+  const phases = (lessonId && allLessons[lessonId]?.phases) || {};
+  return Object.entries(phases)
+    .map(([id, p]) => ({ id, ...p }))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+function resolveLivePhaseId(liveSortedPhases) {
+  if (!liveSortedPhases.length) return null;
+  if (activePhaseId && liveSortedPhases.some(p => p.id === activePhaseId)) {
+    return activePhaseId;
+  }
+  return liveSortedPhases[0].id;
+}
+
+window.goToLivePhase = async (phaseId, scrollLeader = false) => {
+  if (currentUser.role !== 'inleider' || !activePushedLessonId || !phaseId) return;
+  if (scrollLeader) pendingLeaderScrollToActive = true;
+  await set(ref(db, 'session/activePhaseId'), phaseId);
+};
+
+async function stepLivePhase(delta) {
+  if (currentUser.role !== 'inleider' || !activePushedLessonId) return;
+  const liveSorted = getSortedPhasesForLesson(activePushedLessonId);
+  if (!liveSorted.length) return;
+  const currentId = resolveLivePhaseId(liveSorted);
+  const idx = liveSorted.findIndex(p => p.id === currentId);
+  const nextIdx = idx + delta;
+  if (nextIdx < 0 || nextIdx >= liveSorted.length) return;
+  await window.goToLivePhase(liveSorted[nextIdx].id, true);
+}
+
+$('#btnPrevPhase').onclick = () => stepLivePhase(-1);
+$('#btnNextPhase').onclick = () => stepLivePhase(1);
+$('#btnBottomPrevPhase').onclick = () => stepLivePhase(-1);
+$('#btnBottomNextPhase').onclick = () => stepLivePhase(1);
+
+$('#livePhaseSelector').onchange = (e) => {
+  window.goToLivePhase(e.target.value, true);
+};
+
+$('#btnToggleFocusMode').onclick = () => {
+  if (!activePushedLessonId) return;
+  leaderFocusMode = !leaderFocusMode;
+  if (leaderFocusMode && selectedLessonId !== activePushedLessonId) {
+    selectedLessonId = activePushedLessonId;
+  }
   updateInleiderView();
 };
 
@@ -1544,13 +1886,27 @@ function initAppSync() {
   // 1. Luister naar welke les GEPUSHT is naar deelnemers
   onValue(ref(db, 'session/activeLessonId'), snap => {
     activePushedLessonId = snap.val();
-    updateAppView();
+    if (!activePushedLessonId) {
+      leaderFocusMode = false;
+    }
     if (currentUser.role === 'inleider') {
       updateInleiderView();
+    } else {
+      updateAppView();
     }
   });
 
-  // 2. Luister naar alle ontworpen lessen
+  // 2. Luister naar welk SCHERM (phaseId) nu actief is voor deelnemers
+  onValue(ref(db, 'session/activePhaseId'), snap => {
+    activePhaseId = snap.val();
+    if (currentUser.role === 'inleider') {
+      updateInleiderView();
+    } else {
+      updateAppView();
+    }
+  });
+
+  // 3. Luister naar alle ontworpen lessen
   onValue(ref(db, 'lessons'), snap => {
     allLessons = snap.val() || {};
     
@@ -1570,7 +1926,11 @@ function initAppSync() {
     }
 
     updateLessonSelectorDropdown();
-    updateAppView();
+    if (currentUser.role === 'inleider') {
+      updateInleiderView();
+    } else {
+      updateAppView();
+    }
   });
 }
 
@@ -1610,76 +1970,212 @@ function updateInleiderView() {
     }
   }
 
+  // Live Schermbesturing bijwerken
+  const livePanel = $('#liveSlideControlPanel');
+  const bottomControls = $('#bottomSlideControls');
+  const barLabel = $('#inleiderBarLabel');
+  const liveLesson = activePushedLessonId ? allLessons[activePushedLessonId] : null;
+
+  if (liveLesson) {
+    const liveSorted = getSortedPhasesForLesson(activePushedLessonId);
+    const resolvedId = resolveLivePhaseId(liveSorted);
+    const currentIdx = liveSorted.findIndex(p => p.id === resolvedId);
+
+    livePanel.classList.remove('hidden');
+    bottomControls.classList.remove('hidden');
+    barLabel.classList.add('hidden');
+
+    $('#liveSlideTitleLabel').textContent = `📺 Live Schermbesturing — ${liveLesson.title || 'Inleiding'}`;
+
+    const liveSel = $('#livePhaseSelector');
+    if (liveSorted.length === 0) {
+      liveSel.innerHTML = `<option value="">Geen onderdelen in deze inleiding</option>`;
+      $('#btnPrevPhase').disabled = true;
+      $('#btnNextPhase').disabled = true;
+      $('#btnBottomPrevPhase').disabled = true;
+      $('#btnBottomNextPhase').disabled = true;
+      $('#bottomSlideCounter').textContent = '0 / 0';
+    } else {
+      liveSel.innerHTML = liveSorted.map((p, i) => `
+        <option value="${p.id}" ${p.id === resolvedId ? 'selected' : ''}>
+          Scherm ${i + 1} van ${liveSorted.length}: ${escapeHtml(p.title)}
+        </option>
+      `).join('');
+
+      const atStart = currentIdx <= 0;
+      const atEnd = currentIdx >= liveSorted.length - 1;
+      $('#btnPrevPhase').disabled = atStart;
+      $('#btnNextPhase').disabled = atEnd;
+      $('#btnBottomPrevPhase').disabled = atStart;
+      $('#btnBottomNextPhase').disabled = atEnd;
+      $('#bottomSlideCounter').textContent = `${currentIdx + 1} / ${liveSorted.length}`;
+    }
+
+    if (leaderFocusMode) {
+      $('#builderSection').classList.add('hidden');
+      $('#btnToggleFocusMode').textContent = '🎯 Focusmodus: Aan';
+      $('#btnToggleFocusMode').style.background = '#059669';
+    } else {
+      $('#builderSection').classList.remove('hidden');
+      $('#btnToggleFocusMode').textContent = '🎯 Focusmodus: Uit';
+      $('#btnToggleFocusMode').style.background = '';
+    }
+  } else {
+    livePanel.classList.add('hidden');
+    bottomControls.classList.add('hidden');
+    barLabel.classList.remove('hidden');
+    $('#builderSection').classList.remove('hidden');
+  }
+
   updateLessonSelectorDropdown();
   updateAppView();
 }
 
 function updateAppView() {
+  clearPhaseCleanups();
+
   const targetLessonId = getCurrentLessonId();
   const lessonData = targetLessonId ? allLessons[targetLessonId] : null;
-
-  // Header titel en live indicator
-  if (currentUser.role === 'inleider') {
-    $('#displayLessonName').textContent = '📖 Les: ' + (lessonData?.title || 'Geen les geselecteerd');
-    $('#headerLiveBadge').classList.remove('hidden');
-    if (selectedLessonId === activePushedLessonId && activePushedLessonId) {
-      $('#headerLiveBadge').className = 'status-badge live';
-      $('#headerLiveBadge').textContent = 'LIVE';
-    } else {
-      $('#headerLiveBadge').className = 'status-badge draft';
-      $('#headerLiveBadge').textContent = 'CONCEPT (BEWERKEN)';
-    }
-  } else {
-    // Voor Deelnemers
-    if (!activePushedLessonId || !allLessons[activePushedLessonId]) {
-      $('#displayLessonName').textContent = '📖 inleiding: Wachten op start...';
-      $('#phasesContainer').innerHTML = '';
-      $('#waitingScreen').classList.remove('hidden');
-      return;
-    } else {
-      $('#waitingScreen').classList.add('hidden');
-      $('#displayLessonName').textContent = '📖 ' + (lessonData?.title || 'inleiding');
-    }
-  }
-
-  // Fases renderen van de gekozen (of gepushte) inleiding
-  const phases = lessonData?.phases || {};
   const container = $('#phasesContainer');
-  container.innerHTML = '';
 
-  cachedSortedPhases = Object.entries(phases)
-    .map(([id, p]) => ({ id, ...p }))
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  // Voor Deelnemers: toon wachtscherm of precies 1 actief scherm
+  if (currentUser.role !== 'inleider') {
+    if (!activePushedLessonId || !allLessons[activePushedLessonId]) {
+      $('#displayLessonName').textContent = '📖 Bijbelstudie: Wachten op start...';
+      container.innerHTML = '';
+      $('#waitingScreen').classList.remove('hidden');
+      lastRenderedParticipantPhaseId = null;
+      return;
+    }
 
-  if (cachedSortedPhases.length === 0 && currentUser.role === 'deelnemer') {
-    container.innerHTML = `<div style="text-align:center; padding:40px; color:#94a3b8;">Deze les heeft nog geen onderdelen.</div>`;
+    $('#waitingScreen').classList.add('hidden');
+    $('#displayLessonName').textContent = '📖 ' + (lessonData?.title || 'Bijbelstudie');
+
+    const sorted = getSortedPhasesForLesson(activePushedLessonId);
+    cachedSortedPhases = sorted;
+    container.innerHTML = '';
+
+    if (sorted.length === 0) {
+      container.innerHTML = `
+        <div class="participant-waiting-card">
+          <div class="waiting-orb">✍️</div>
+          <h2 style="color:#f8fafc; margin-bottom:8px;">Bijna klaar voor de start</h2>
+          <p style="color:#94a3b8;">De inleider voegt nog onderdelen toe aan deze bijbelstudie.</p>
+        </div>`;
+      lastRenderedParticipantPhaseId = null;
+      return;
+    }
+
+    const resolvedId = resolveLivePhaseId(sorted);
+    const activeIndex = sorted.findIndex(p => p.id === resolvedId);
+    const phase = sorted[activeIndex];
+    const theme = getPhaseTheme(phase.type);
+
+    const progressSegments = sorted.map((p, idx) => {
+      const cls = idx < activeIndex ? 'done' : (idx === activeIndex ? 'active' : '');
+      return `<div class="slide-progress-segment ${cls}" title="${escapeHtml(p.title)}"></div>`;
+    }).join('');
+
+    const stage = document.createElement('div');
+    stage.className = 'participant-stage';
+    stage.style.setProperty('--slide-accent', theme.color);
+    stage.style.setProperty('--slide-accent-rgb', theme.rgb);
+
+    stage.innerHTML = `
+      <div class="participant-progress-box">
+        <div class="participant-progress-top">
+          <span class="slide-category-pill">${theme.label}</span>
+          <div class="slide-step-counter">
+            <span>Scherm ${activeIndex + 1} van ${sorted.length}</span>
+            <span class="status-badge live" style="padding:3px 9px; font-size:11px;">
+              <span class="live-dot" style="width:7px; height:7px;"></span> LIVE
+            </span>
+          </div>
+        </div>
+        <div class="slide-progress-track">${progressSegments}</div>
+      </div>
+
+      <div class="participant-slide-card">
+        <h2 class="participant-slide-title">${escapeHtml(phase.title)}</h2>
+        <div class="phase-body" id="phase_body_${phase.id}"></div>
+      </div>
+
+      <div class="participant-slide-footer">
+        <span>⏳ De inleider schakelt door naar het volgende scherm</span>
+        <span>•</span>
+        <span>👥 <strong id="stageOnlineCount">${onlineParticipantsCount}</strong> online</span>
+      </div>
+    `;
+
+    container.appendChild(stage);
+    renderPhaseContent(activePushedLessonId, phase.id, phase);
+
+    if (lastRenderedParticipantPhaseId !== phase.id) {
+      lastRenderedParticipantPhaseId = phase.id;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     return;
   }
 
+  // Voor Inleider: Header titel en live indicator
+  $('#displayLessonName').textContent = '📖 Les: ' + (lessonData?.title || 'Geen les geselecteerd');
+  $('#headerLiveBadge').classList.remove('hidden');
+  if (selectedLessonId === activePushedLessonId && activePushedLessonId) {
+    $('#headerLiveBadge').className = 'status-badge live';
+    $('#headerLiveBadge').textContent = 'LIVE';
+  } else {
+    $('#headerLiveBadge').className = 'status-badge draft';
+    $('#headerLiveBadge').textContent = 'CONCEPT (BEWERKEN)';
+  }
+
+  // Fases renderen van de gekozen inleiding
+  container.innerHTML = '';
+  cachedSortedPhases = getSortedPhasesForLesson(targetLessonId);
+  const isViewingLiveLesson = Boolean(activePushedLessonId && targetLessonId === activePushedLessonId);
+  const livePhaseId = isViewingLiveLesson ? resolveLivePhaseId(cachedSortedPhases) : null;
+
+  let activeCardEl = null;
+
   cachedSortedPhases.forEach((phase, index) => {
     const id = phase.id;
+    const isCurrentLiveSlide = isViewingLiveLesson && id === livePhaseId;
+
+    if (leaderFocusMode && isViewingLiveLesson && !isCurrentLiveSlide) {
+      return;
+    }
+
     const card = document.createElement('div');
-    card.className = 'phase-card';
+    card.className = 'phase-card' + (isCurrentLiveSlide ? ' is-live-slide' : '');
     card.innerHTML = `
       <div class="phase-header">
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <span class="phase-badge">${index + 1}</span>
           <span class="phase-title">${escapeHtml(phase.title)}</span>
+          ${isCurrentLiveSlide ? `<span class="status-badge live" style="font-size:11px; padding:3px 10px;">📺 Nu op scherm</span>` : ''}
         </div>
-        ${currentUser.role === 'inleider' ? `
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button class="btn-reorder" onclick="window.openEditPhaseModal('${id}')" title="Bewerk dit onderdeel">✏️ Bewerken</button>
-            <button class="btn-reorder" onclick="window.movePhase('${id}', -1)" ${index === 0 ? 'disabled' : ''} title="Verplaats naar boven">⬆ Omhoog</button>
-            <button class="btn-reorder" onclick="window.movePhase('${id}', 1)" ${index === cachedSortedPhases.length - 1 ? 'disabled' : ''} title="Verplaats naar beneden">⬇ Omlaag</button>
-            <button class="btn-danger" style="padding:5px 8px; font-size:12px;" onclick="window.removePhase('${id}')">✕</button>
-          </div>
-        ` : ''}
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          ${isViewingLiveLesson && !isCurrentLiveSlide ? `
+            <button class="btn-reorder" style="background:#065f46; border-color:#10b981; color:#d1fae5;" onclick="window.goToLivePhase('${id}')" title="Toon dit onderdeel nu op het scherm van alle deelnemers">📺 Toon op scherm</button>
+          ` : ''}
+          <button class="btn-reorder" onclick="window.openEditPhaseModal('${id}')" title="Bewerk dit onderdeel">✏️ Bewerken</button>
+          <button class="btn-reorder" onclick="window.movePhase('${id}', -1)" ${index === 0 ? 'disabled' : ''} title="Verplaats naar boven">⬆ Omhoog</button>
+          <button class="btn-reorder" onclick="window.movePhase('${id}', 1)" ${index === cachedSortedPhases.length - 1 ? 'disabled' : ''} title="Verplaats naar beneden">⬇ Omlaag</button>
+          <button class="btn-danger" style="padding:5px 8px; font-size:12px;" onclick="window.removePhase('${id}')">✕</button>
+        </div>
       </div>
       <div class="phase-body" id="phase_body_${id}"></div>
     `;
     container.appendChild(card);
+    if (isCurrentLiveSlide) activeCardEl = card;
     renderPhaseContent(targetLessonId, id, phase);
   });
+
+  if (pendingLeaderScrollToActive) {
+    pendingLeaderScrollToActive = false;
+    if (activeCardEl) {
+      activeCardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
 }
 
 // =====================================================
@@ -1714,14 +2210,14 @@ function renderPhaseContent(lessonId, phaseId, phase) {
       break;
 
     case 'image':
-      target.innerHTML = `<img src="${phase.img}" style="max-width:100%; border-radius:8px; display:block; margin:0 auto;">`;
+      target.innerHTML = `<img src="${phase.img}" style="max-width:100%; border-radius:10px; display:block; margin:0 auto;">`;
       break;
 
     case 'open_question':
       target.innerHTML = `
-        <div style="font-size:17px; font-weight:600; margin-bottom:12px;">${escapeHtml(phase.question)}</div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="input_q_${phaseId}" placeholder="Plaats jouw reactie als ${escapeHtml(currentUser.name)}..." style="flex:1;">
+        <div class="werkvorm-prompt" style="font-size:17px; font-weight:600;">${escapeHtml(phase.question)}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="input_q_${phaseId}" placeholder="Plaats jouw reactie als ${escapeHtml(currentUser.name)}..." style="flex:1; min-width:200px;">
           <button onclick="window.postComment('${lessonId}', '${phaseId}')">Verzenden</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1731,7 +2227,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
 
     case 'quiz':
       target.innerHTML = `
-        <div style="font-size:17px; font-weight:600; margin-bottom:8px;">${escapeHtml(phase.question)}</div>
+        <div class="werkvorm-prompt" style="font-size:17px; font-weight:600;">${escapeHtml(phase.question)}</div>
         <div id="quiz_ui_${phaseId}"></div>
         <div id="quiz_feedback_${phaseId}" style="margin-top:10px; font-weight:bold;"></div>
         <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:10px;">
@@ -1771,7 +2267,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="❓ Moeite">❓ Vraagteken (Vraag / Moeite)</option>
             <option value="🏹 Toepassing">🏹 Pijl (Persoonlijke toepassing)</option>
           </select>
-          <input type="text" id="zw_in_${phaseId}" placeholder="Jouw reactie bij dit symbool..." style="flex:1;">
+          <input type="text" id="zw_in_${phaseId}" placeholder="Jouw reactie bij dit symbool..." style="flex:1; min-width:180px;">
           <button onclick="window.postZweedse('${lessonId}', '${phaseId}')">Delen</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1791,7 +2287,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="blue">🩵 Blauw</option>
             <option value="green">💚 Groen</option>
           </select>
-          <input type="text" id="stick_in_${phaseId}" placeholder="Schrijf op een briefje..." style="flex:1;">
+          <input type="text" id="stick_in_${phaseId}" placeholder="Schrijf op een briefje..." style="flex:1; min-width:180px;">
           <button onclick="window.postStickyWerkvorm('${lessonId}', '${phaseId}')">Plakken 📌</button>
         </div>
         <div class="geeltjes-wall-grid" id="stickies_grid_${phaseId}"></div>
@@ -1807,7 +2303,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="koffer">🧳 Koffer (Meenemen deze week)</option>
             <option value="trash">🗑️ Prullenbak (Loslaten / Weggooien)</option>
           </select>
-          <input type="text" id="kp_in_${phaseId}" placeholder="Wat neem je mee of laat je achter?..." style="flex:1;">
+          <input type="text" id="kp_in_${phaseId}" placeholder="Wat neem je mee of laat je achter?..." style="flex:1; min-width:180px;">
           <button onclick="window.postKofferTrash('${lessonId}', '${phaseId}')">Opslaan</button>
         </div>
         <div class="geeltjes-wall-grid" id="stickies_grid_${phaseId}"></div>
@@ -1826,7 +2322,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="Hoek 4">Hoek 4</option>
             <option value="Midden">🌟 Midden (Gezamenlijke Conclusie)</option>
           </select>
-          <input type="text" id="pm_in_${phaseId}" placeholder="Jouw inbreng voor dit vak..." style="flex:1;">
+          <input type="text" id="pm_in_${phaseId}" placeholder="Jouw inbreng voor dit vak..." style="flex:1; min-width:180px;">
           <button onclick="window.postPlacemat('${lessonId}', '${phaseId}')">Toevoegen</button>
         </div>
         <div class="placemat-box">
@@ -1893,7 +2389,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="⛓️ Ketting">⛓️ Ketting</option>
             <option value="🩹 Pleister">🩹 Pleister</option>
           </select>
-          <input type="text" id="vw_in_${phaseId}" placeholder="Wat symboliseert dit voor jou?..." style="flex:1;">
+          <input type="text" id="vw_in_${phaseId}" placeholder="Wat symboliseert dit voor jou?..." style="flex:1; min-width:180px;">
           <button onclick="window.postVoorwerp('${lessonId}', '${phaseId}')">Delen</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1905,8 +2401,8 @@ function renderPhaseContent(lessonId, phaseId, phase) {
       target.innerHTML = `
         <div class="werkvorm-prompt">${promptText}</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="smart_wat_${phaseId}" placeholder="WAT ga je concreet doen?..." style="flex:2;">
-          <input type="text" id="smart_wanneer_${phaseId}" placeholder="WANNEER / MET WIE?..." style="flex:1;">
+          <input type="text" id="smart_wat_${phaseId}" placeholder="WAT ga je concreet doen?..." style="flex:2; min-width:180px;">
+          <input type="text" id="smart_wanneer_${phaseId}" placeholder="WANNEER / MET WIE?..." style="flex:1; min-width:140px;">
           <button onclick="window.postSmart('${lessonId}', '${phaseId}')">Vastleggen 🎯</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1925,7 +2421,7 @@ function renderPhaseContent(lessonId, phaseId, phase) {
             <option value="Stap 4: Welk motief raakt dit?">Stap 4: Welk motief raakt dit?</option>
             <option value="Stap 5: De diepste kern">Stap 5: De diepste kern</option>
           </select>
-          <input type="text" id="waarom_in_${phaseId}" placeholder="Jouw antwoord op deze waarom-vraag..." style="flex:1;">
+          <input type="text" id="waarom_in_${phaseId}" placeholder="Jouw antwoord op deze waarom-vraag..." style="flex:1; min-width:180px;">
           <button onclick="window.postWaarom('${lessonId}', '${phaseId}')">Toevoegen ⛓️</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1937,8 +2433,8 @@ function renderPhaseContent(lessonId, phaseId, phase) {
       // Voor alle overige activerende gespreksvormen (krantenkop, parafraseren, speeddaten, walk & talk, hot seat, lectio divina, etc.)
       target.innerHTML = `
         <div class="werkvorm-prompt">${promptText}</div>
-        <div style="display:flex; gap:8px;">
-          <input type="text" id="gen_in_${phaseId}" placeholder="Jouw inbreng als ${escapeHtml(currentUser.name)}..." style="flex:1;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="gen_in_${phaseId}" placeholder="Jouw inbreng als ${escapeHtml(currentUser.name)}..." style="flex:1; min-width:200px;">
           <button onclick="window.postGenericFeed('${lessonId}', '${phaseId}')">Insturen</button>
         </div>
         <div class="comments-list" id="feed_${phaseId}"></div>
@@ -1962,7 +2458,7 @@ window.postComment = (lessonId, phaseId) => {
 };
 
 function syncComments(lessonId, phaseId) {
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/comments`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/comments`), snap => {
     const list = snap.val() || {};
     const feed = $(`#feed_${phaseId}`);
     if (!feed) return;
@@ -1972,7 +2468,7 @@ function syncComments(lessonId, phaseId) {
         <div>${escapeHtml(c.text)}</div>
       </div>
     `).join('');
-  });
+  }));
 }
 
 // Quiz
@@ -1989,20 +2485,20 @@ function setupQuiz(lessonId, phaseId, phase) {
     `;
   } else {
     ui.innerHTML = `
-      <div style="display:flex; gap:8px;">
-        <input type="text" id="openQuizInp_${phaseId}" placeholder="Typ je antwoord...">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="openQuizInp_${phaseId}" placeholder="Typ je antwoord..." style="flex:1; min-width:180px;">
         <button onclick="window.submitQuizAnswer('${lessonId}', '${phaseId}', document.getElementById('openQuizInp_${phaseId}').value, '${escapeHtml(phase.correct)}')">Controleer</button>
       </div>`;
   }
 
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/scores`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/scores`), snap => {
     const scores = snap.val() || {};
     const board = $(`#quiz_leaderboard_${phaseId}`);
     if (!board) return;
     board.innerHTML = Object.values(scores).map(s => `
       <span class="quiz-score-badge">${escapeHtml(s.name)}: ${s.points} pt</span>
     `).join('');
-  });
+  }));
 }
 
 window.submitQuizAnswer = (lessonId, phaseId, given, correct) => {
@@ -2096,6 +2592,7 @@ function setupWhiteboard(lessonId, phaseId) {
     }
   });
   ro.observe(wrap);
+  registerPhaseCleanup(() => ro.disconnect());
 
   canvas.addEventListener('pointerdown', e => {
     drawing = true;
@@ -2127,15 +2624,15 @@ function setupWhiteboard(lessonId, phaseId) {
   canvas.addEventListener('pointerup', stopDrawing);
   canvas.addEventListener('pointercancel', stopDrawing);
 
-  onValue(ref(db, `lesson_whiteboard/${lessonId}/${phaseId}/strokes`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_whiteboard/${lessonId}/${phaseId}/strokes`), snap => {
     currentStrokes = snap.val() || {};
     redrawCanvas();
-  });
+  }));
 
-  onValue(ref(db, `lesson_whiteboard/${lessonId}/${phaseId}/stickies`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_whiteboard/${lessonId}/${phaseId}/stickies`), snap => {
     currentStickies = snap.val() || {};
     redrawStickies();
-  });
+  }));
 }
 
 window.addStickyNote = (lessonId, phaseId) => {
@@ -2239,7 +2736,7 @@ window.postKofferTrash = (lessonId, phaseId) => {
 };
 
 function syncStickyWerkvorm(lessonId, phaseId) {
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/stickies`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/stickies`), snap => {
     const list = snap.val() || {};
     const grid = $(`#stickies_grid_${phaseId}`);
     if (!grid) return;
@@ -2254,7 +2751,7 @@ function syncStickyWerkvorm(lessonId, phaseId) {
         <div class="author">~ ${escapeHtml(s.name)}</div>
       </div>
     `).join('');
-  });
+  }));
 }
 
 // Placemat
@@ -2272,7 +2769,7 @@ window.postPlacemat = (lessonId, phaseId) => {
 };
 
 function syncPlacemat(lessonId, phaseId) {
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/placemat`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/placemat`), snap => {
     const d = snap.val() || {};
     const h1 = $(`#pm_cell_h1_${phaseId}`);
     const h2 = $(`#pm_cell_h2_${phaseId}`);
@@ -2284,7 +2781,7 @@ function syncPlacemat(lessonId, phaseId) {
     if (h3) h3.innerHTML = `<strong>Hoek 3 (${escapeHtml(d['Hoek 3']?.name || 'Leeg')}):</strong> ${escapeHtml(d['Hoek 3']?.text || '...')}`;
     if (h4) h4.innerHTML = `<strong>Hoek 4 (${escapeHtml(d['Hoek 4']?.name || 'Leeg')}):</strong> ${escapeHtml(d['Hoek 4']?.text || '...')}`;
     if (mid) mid.innerHTML = `<strong>🌟 Gezamenlijke Kern:</strong> ${escapeHtml(d['Midden']?.text || 'Overleg en vul in...')}`;
-  });
+  }));
 }
 
 // Over de streep (Spectrum)
@@ -2298,7 +2795,7 @@ window.postSpectrum = (lessonId, phaseId) => {
 };
 
 function syncSpectrum(lessonId, phaseId) {
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/spectrum`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/spectrum`), snap => {
     const feed = $(`#spec_feed_${phaseId}`);
     if (!feed) return;
     const data = snap.val() || {};
@@ -2315,7 +2812,7 @@ function syncSpectrum(lessonId, phaseId) {
       </div>
     `).join('');
     feed.innerHTML = html;
-  });
+  }));
 }
 
 // Digitaal Tekencanvas voor Tijdlijn & Teken de kern
@@ -2366,7 +2863,7 @@ function setupDrawingCanvas(lessonId, phaseId) {
   canvas.addEventListener('pointercancel', stop);
 
   // Sync galerij
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/drawings`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/drawings`), snap => {
     const gal = $(`#draw_gallery_${phaseId}`);
     if (!gal) return;
     const list = snap.val() || {};
@@ -2381,7 +2878,7 @@ function setupDrawingCanvas(lessonId, phaseId) {
         <div style="font-size:11px; color:#94a3b8; text-align:center; margin-top:4px;">${escapeHtml(d.name)}</div>
       </div>
     `).join('');
-  });
+  }));
 }
 
 window.setDrawingColor = (phaseId, hex, btnEl) => {
@@ -2469,7 +2966,7 @@ window.postGenericFeed = (lessonId, phaseId) => {
 };
 
 function syncGenericFeed(lessonId, phaseId) {
-  onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/feed`), snap => {
+  registerPhaseCleanup(onValue(ref(db, `lesson_interactions/${lessonId}/${phaseId}/feed`), snap => {
     const list = snap.val() || {};
     const feed = $(`#feed_${phaseId}`);
     if (!feed) return;
@@ -2487,7 +2984,7 @@ function syncGenericFeed(lessonId, phaseId) {
         <div>${escapeHtml(c.text)}</div>
       </div>
     `).join('');
-  });
+  }));
 }
 
 // Hulpfuncties

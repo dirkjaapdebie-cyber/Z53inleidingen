@@ -401,6 +401,76 @@
   }
   #toast.show { opacity: 1; }
 </style>
+
+<style id="melody-maker-styles">
+  .mm-wrap {
+    background: radial-gradient(800px 300px at 50% -10%, #1e2c4d 0%, #0b1120 55%, #0a1020 100%);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    position: relative;
+  }
+  .mm-wrap.mm-is-active { border-color: #6366f1; box-shadow: 0 0 0 1px rgba(99,102,241,.35); }
+  .mm-panel { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:center;
+    background: rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.1);
+    border-radius:12px; padding:12px 14px; }
+  .mm-drawbars { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .mm-drawbar { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .mm-db-label { font-size:10px; letter-spacing:.05em; color:#8d9ab5; font-weight:600; }
+  .mm-db-val { font-size:10px; color:#ffb347; font-weight:700; }
+  .mm-v { -webkit-appearance: slider-vertical; appearance: slider-vertical;
+    writing-mode: vertical-lr; direction: rtl;
+    width:20px; height:88px; accent-color: #ffb347; cursor:pointer; background:transparent; }
+  .mm-knobs { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+  .mm-knob { display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-size:10px; color:#8d9ab5; font-weight:600; }
+  .mm-knob input[type="range"] { width:86px; accent-color:#ff8a3d; cursor:pointer; }
+  .mm-knob span { color:#ffb347; font-weight:700; }
+  .mm-transport { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; }
+  .mm-btn { font-family: inherit; font-size:.8rem; font-weight:600; padding:8px 14px;
+    border-radius:9px; cursor:pointer; color:#e8eefc;
+    background:linear-gradient(#2a3654,#1b2438);
+    border:1px solid rgba(255,255,255,.1); transition:.15s;
+    display:inline-flex; align-items:center; gap:6px; }
+  .mm-btn:hover { transform:translateY(-1px); border-color:rgba(255,255,255,.25); }
+  .mm-btn.mm-ghost { background:transparent; color:#8d9ab5; }
+  .mm-btn .mm-dot { width:8px; height:8px; border-radius:50%;
+    background:#ff4d5e; box-shadow:0 0 8px #ff4d5e; display:inline-block; }
+  .mm-btn.mm-rec.mm-recording { background:linear-gradient(#ff4d5e,#c11c33);
+    border-color:#ff8b96; box-shadow:0 0 18px rgba(255,77,94,.5); }
+  .mm-btn.mm-rec.mm-recording .mm-dot { animation:mm-pulse .9s infinite; }
+  @keyframes mm-pulse { 50% { opacity:.25; } }
+  .mm-btn.mm-play.mm-playing { background:linear-gradient(#ffb347,#e07a12);
+    border-color:#ffd79a; color:#231400; }
+  .mm-status { font-size:.72rem; color:#8d9ab5; min-width:150px; text-align:center;
+    padding:6px 12px; border-radius:8px;
+    border:1px solid rgba(255,255,255,.1); background:rgba(0,0,0,.25); }
+  .mm-piano-wrap { width:100%; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .mm-piano { position:relative; height:170px; min-width:720px;
+    user-select:none; touch-action:none;
+    border-radius:0 0 10px 10px; box-shadow:0 18px 40px -18px rgba(0,0,0,.9); }
+  .mm-key { position:absolute; top:0; border-radius:0 0 6px 6px; cursor:pointer;
+    transition:background .06s, box-shadow .06s; }
+  .mm-key-white { height:100%; background:linear-gradient(#fff,#e4e8f2 82%,#cfd5e3);
+    border:1px solid #0a0f1c; border-top:none; z-index:1;
+    box-shadow:inset 0 -7px 12px rgba(0,0,0,.10); }
+  .mm-key-white.mm-active { background:linear-gradient(#ffeab0,#ffc94d 70%,#f0a92a);
+    box-shadow:inset 0 -7px 16px rgba(140,80,0,.45); }
+  .mm-key-black { height:62%; background:linear-gradient(#3b4460,#141924 70%,#0a0e17);
+    border:1px solid #000; border-top:none; z-index:2;
+    box-shadow:0 5px 10px rgba(0,0,0,.65), inset 0 -3px 6px rgba(255,255,255,.08); }
+  .mm-key-black.mm-active { background:linear-gradient(#ffb347,#d8791a 70%,#a85a10);
+    box-shadow:0 3px 8px rgba(0,0,0,.6), 0 0 18px rgba(255,150,40,.55); }
+  .mm-key-label { position:absolute; left:0; right:0; bottom:8px;
+    text-align:center; font-size:10px; font-weight:700;
+    color:#93a0bb; pointer-events:none; letter-spacing:.03em; }
+  .mm-key-black .mm-key-label { bottom:6px; color:#7e8ba5; font-size:9px; }
+  .mm-key-white.mm-active .mm-key-label { color:#7a4b00; }
+  .mm-key-black.mm-active .mm-key-label { color:#3a1e00; }
+  .mm-hint { font-size:.7rem; color:#8d9ab5; text-align:center;
+    line-height:1.6; margin:0; }
+  .mm-hint b { color:#cdd8ee; }
+</style>
 </head>
 <body>
 
@@ -497,6 +567,7 @@
           <option value="website">🌐 Externe Website (iFrame)</option>
           <option value="digibord">🖊️ Digibord & Briefjes</option>
           <option value="image">🖼️ Afbeelding toevoegen</option>
+          <option value="melodymaker">🎹 Melodie Maker (Orgel)</option>
         </optgroup>
         <optgroup label="25 Activerende Werkvormen">
           <option value="zweedse_methode">1. 💡❓🏹 Zweedse Methode</option>
@@ -1066,6 +1137,12 @@ function renderSpecificInputs() {
         <input type="text" id="imgUrlInput" placeholder="Afbeelding URL (https://...)" style="flex:1;">
         <input type="file" id="imgFileInput" accept="image/*">
       </div>`;
+  } else if (val === 'melodymaker') {
+    html = `
+      <div style="margin-top:8px;">
+        <label style="font-size:12px; color:var(--text-muted);">Optionele instructie of ondertitel:</label>
+        <textarea id="melodyPromptInput" rows="2" style="width:100%; margin-top:4px;" placeholder="Bijv. 'Speel een melodie bij Psalm 23'"></textarea>
+      </div>`;
   } else {
     // Voor alle 25 activerende werkvormen
     html = `
@@ -1120,6 +1197,8 @@ $('#btnAddPhase').onclick = async () => {
     } else {
       data.img = $('#imgUrlInput').value;
     }
+  } else if (type === 'melodymaker') {
+    data.prompt = $('#melodyPromptInput')?.value || '';
   } else {
     // Opslag voor de 25 werkvormen
     data.prompt = $('#werkvormPromptInput')?.value || '';
@@ -1437,6 +1516,14 @@ function renderPhaseContent(lessonId, phaseId, phase) {
         </div>
       `;
       setupWhiteboard(lessonId, phaseId);
+      break;
+
+    case 'melodymaker':
+      target.innerHTML = `
+        <div class="werkvorm-prompt">${promptText}</div>
+        <div id="melody_container_${phaseId}"></div>
+      `;
+      setupMelodyMaker(phaseId);
       break;
 
     // --- DE 25 ACTIVERENDE WERKVOORBEELDEN ---
@@ -2193,6 +2280,415 @@ function toBase64(file) {
     reader.readAsDataURL(file);
     reader.onload = () => res(reader.result);
     reader.onerror = err => rej(err);
+  });
+}
+
+// =====================================================
+// MELODIE MAKER (ORGEL) — als keuze-onderdeel
+// =====================================================
+const MM_DRAWBAR_RATIOS = [0.5, 1.5, 1, 2, 3, 4, 5, 6, 8];
+const MM_DRAWBAR_NAMES = ["16'", "5⅓'", "8'", "4'", "2⅔'", "2'", "1⅗'", "1⅓'", "1'"];
+const MM_DRAWBAR_DEFAULT = [2, 0, 8, 3, 0, 0, 0, 0, 0];
+const MM_OSC_BASE_GAIN = 0.22;
+const MM_KEY_MAP = {
+  'z':48,'s':49,'x':50,'d':51,'c':52,'v':53,'g':54,'b':55,'h':56,'n':57,'j':58,'m':59,
+  'q':60,'2':61,'w':62,'3':63,'e':64,'r':65,'5':66,'t':67,'6':68,'y':69,'7':70,'u':71,
+  'i':72,'9':73,'o':74,'0':75,'p':76
+};
+const MM_PIANO_START = 48;
+const MM_PIANO_END = 84;
+const MM_BLACK_SET = new Set([1, 3, 6, 8, 10]);
+const MM_isBlack = m => MM_BLACK_SET.has(((m % 12) + 12) % 12);
+
+let mmActive = null;
+let mmGlobalListenersAttached = false;
+
+function mmAttachGlobalListeners() {
+  if (mmGlobalListenersAttached) return;
+  mmGlobalListenersAttached = true;
+  document.addEventListener('keydown', e => {
+    if (!mmActive) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    if (!(k in MM_KEY_MAP)) return;
+    e.preventDefault();
+    mmActive.keyDown(k);
+  });
+  document.addEventListener('keyup', e => {
+    if (!mmActive) return;
+    const k = e.key.toLowerCase();
+    if (!(k in MM_KEY_MAP)) return;
+    mmActive.keyUp(k);
+  });
+}
+
+function setupMelodyMaker(phaseId) {
+  const container = document.getElementById(`melody_container_${phaseId}`);
+  if (!container) return;
+
+  mmAttachGlobalListeners();
+
+  container.innerHTML = `
+    <div class="mm-wrap">
+      <div class="mm-panel">
+        <div class="mm-drawbars" id="mm_drawbars_${phaseId}"></div>
+        <div class="mm-knobs">
+          <div class="mm-knob"><label>Volume</label>
+            <input id="mm_vol_${phaseId}" type="range" min="0" max="100" value="85"><span id="mm_volVal_${phaseId}">85</span></div>
+          <div class="mm-knob"><label>Reverb</label>
+            <input id="mm_rev_${phaseId}" type="range" min="0" max="100" value="30"><span id="mm_revVal_${phaseId}">30</span></div>
+          <div class="mm-knob"><label>Vibrato</label>
+            <input id="mm_vib_${phaseId}" type="range" min="0" max="100" value="25"><span id="mm_vibVal_${phaseId}">25</span></div>
+        </div>
+      </div>
+      <div class="mm-transport">
+        <button id="mm_rec_${phaseId}" class="mm-btn mm-rec"><span class="mm-dot"></span> Opnemen</button>
+        <button id="mm_play_${phaseId}" class="mm-btn mm-play">▶ Afspelen</button>
+        <button id="mm_stop_${phaseId}" class="mm-btn">■ Stop</button>
+        <button id="mm_clear_${phaseId}" class="mm-btn mm-ghost">Wissen</button>
+        <div class="mm-status" id="mm_status_${phaseId}">Klaar — druk op een toets</div>
+      </div>
+      <div class="mm-piano-wrap">
+        <div class="mm-piano" id="mm_piano_${phaseId}"></div>
+      </div>
+      <p class="mm-hint">
+        Toetsenbord — laag: <b>Z S X D C V G B H N J M</b> · midden: <b>Q 2 W 3 E R 5 T 6 Y 7 U</b> · hoog: <b>I 9 O 0 P</b><br>
+        Klik eerst op de piano om te spelen met je toetsenbord. Of gebruik de muis / je vinger.
+      </p>
+    </div>
+  `;
+
+  const $mm = id => document.getElementById(id);
+
+  // ---- Drawbars ----
+  const drawbarsEl = document.getElementById(`mm_drawbars_${phaseId}`);
+  MM_DRAWBAR_NAMES.forEach((name, i) => {
+    const col = document.createElement('div');
+    col.className = 'mm-drawbar';
+    const lab = document.createElement('div');
+    lab.className = 'mm-db-label';
+    lab.textContent = name;
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.className = 'mm-v';
+    inp.min = 0; inp.max = 8; inp.step = 1;
+    inp.value = MM_DRAWBAR_DEFAULT[i];
+    const val = document.createElement('div');
+    val.className = 'mm-db-val';
+    val.textContent = inp.value;
+    col.append(lab, inp, val);
+    drawbarsEl.appendChild(col);
+    inp.addEventListener('input', () => {
+      state.drawbarLevels[i] = Number(inp.value);
+      val.textContent = inp.value;
+    });
+  });
+
+  // ---- Piano keys ----
+  const pianoEl = document.getElementById(`mm_piano_${phaseId}`);
+  const keyEls = new Map();
+  const whiteNotes = [];
+  for (let m = MM_PIANO_START; m <= MM_PIANO_END; m++) if (!MM_isBlack(m)) whiteNotes.push(m);
+  const W = 100 / whiteNotes.length;
+  whiteNotes.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'mm-key mm-key-white';
+    el.dataset.midi = m;
+    el.style.left = (i * W) + '%';
+    el.style.width = W + '%';
+    pianoEl.appendChild(el);
+    keyEls.set(m, el);
+  });
+  const BW = W * 0.62;
+  const whitesBefore = m => { let c = 0; for (let x = MM_PIANO_START; x < m; x++) if (!MM_isBlack(x)) c++; return c; };
+  for (let m = MM_PIANO_START; m <= MM_PIANO_END; m++) {
+    if (!MM_isBlack(m)) continue;
+    const el = document.createElement('div');
+    el.className = 'mm-key mm-key-black';
+    el.dataset.midi = m;
+    el.style.left = (whitesBefore(m) * W - BW / 2) + '%';
+    el.style.width = BW + '%';
+    pianoEl.appendChild(el);
+    keyEls.set(m, el);
+  }
+  const midiToChar = {};
+  Object.keys(MM_KEY_MAP).forEach(k => { midiToChar[MM_KEY_MAP[k]] = k.toUpperCase(); });
+  keyEls.forEach((el, m) => {
+    if (midiToChar[m]) {
+      const lab = document.createElement('div');
+      lab.className = 'mm-key-label';
+      lab.textContent = midiToChar[m];
+      el.appendChild(lab);
+    }
+  });
+
+  // ---- State ----
+  const state = {
+    phaseId,
+    ctx: null,
+    master: null, limiter: null, convolver: null, wetGain: null, lfo: null, lfoGain: null,
+    drawbarLevels: MM_DRAWBAR_DEFAULT.slice(),
+    activeVoices: new Map(),
+    activeNotes: new Set(),
+    recording: false,
+    recStart: 0,
+    recEvents: [],
+    openRecNotes: new Set(),
+    playbackTimers: [],
+    playing: false,
+    heldKeys: new Set(),
+    pointerNotes: new Map(),
+    keyDown: (k) => {
+      if (state.heldKeys.has(k)) return;
+      state.heldKeys.add(k);
+      startNote(MM_KEY_MAP[k], 'user');
+    },
+    keyUp: (k) => {
+      state.heldKeys.delete(k);
+      stopNote(MM_KEY_MAP[k], 'user');
+    }
+  };
+
+  // ---- Audio ----
+  function makeImpulse(seconds, decay) {
+    const rate = state.ctx.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = state.ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
+  function initAudio() {
+    if (state.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    state.ctx = new AC();
+    state.limiter = state.ctx.createDynamicsCompressor();
+    state.limiter.threshold.value = -8;
+    state.limiter.knee.value = 6;
+    state.limiter.ratio.value = 12;
+    state.limiter.attack.value = 0.003;
+    state.limiter.release.value = 0.25;
+    state.limiter.connect(state.ctx.destination);
+    state.master = state.ctx.createGain();
+    state.master.gain.value = Number(document.getElementById(`mm_vol_${phaseId}`).value) / 100;
+    state.master.connect(state.limiter);
+    state.convolver = state.ctx.createConvolver();
+    state.convolver.buffer = makeImpulse(1.9, 2.6);
+    state.wetGain = state.ctx.createGain();
+    state.wetGain.gain.value = Number(document.getElementById(`mm_rev_${phaseId}`).value) / 100;
+    state.convolver.connect(state.wetGain);
+    state.wetGain.connect(state.master);
+    state.lfo = state.ctx.createOscillator();
+    state.lfo.type = 'sine';
+    state.lfo.frequency.value = 5.6;
+    state.lfoGain = state.ctx.createGain();
+    state.lfoGain.gain.value = (Number(document.getElementById(`mm_vib_${phaseId}`).value) / 100) * 22;
+    state.lfo.connect(state.lfoGain);
+    state.lfo.start();
+  }
+  function noteOn(midi) {
+    initAudio();
+    if (state.ctx.state === 'suspended') state.ctx.resume();
+    if (state.activeVoices.has(midi)) return;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const now = state.ctx.currentTime;
+    const voiceGain = state.ctx.createGain();
+    voiceGain.gain.setValueAtTime(0.0001, now);
+    voiceGain.gain.exponentialRampToValueAtTime(1, now + 0.008);
+    voiceGain.connect(state.master);
+    voiceGain.connect(state.convolver);
+    const oscs = [];
+    const nodes = [voiceGain];
+    MM_DRAWBAR_RATIOS.forEach((ratio, i) => {
+      const lvl = state.drawbarLevels[i] / 8;
+      if (lvl <= 0) return;
+      const osc = state.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * ratio;
+      const g = state.ctx.createGain();
+      g.gain.value = lvl * MM_OSC_BASE_GAIN;
+      osc.connect(g);
+      g.connect(voiceGain);
+      state.lfoGain.connect(osc.detune);
+      osc.start(now);
+      oscs.push(osc);
+      nodes.push(osc, g);
+    });
+    state.activeVoices.set(midi, { gain: voiceGain, oscs, nodes });
+  }
+  function noteOff(midi) {
+    const v = state.activeVoices.get(midi);
+    if (!v || !state.ctx) return;
+    state.activeVoices.delete(midi);
+    const now = state.ctx.currentTime;
+    const g = v.gain.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(g.value, 0.0001), now);
+    g.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    v.oscs.forEach(o => { try { o.stop(now + 0.14); } catch (e) {} });
+    setTimeout(() => {
+      v.oscs.forEach(o => { try { state.lfoGain.disconnect(o.detune); } catch (e) {} });
+      v.nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+    }, 450);
+  }
+  function startNote(midi, source) {
+    if (state.activeNotes.has(midi)) return;
+    state.activeNotes.add(midi);
+    noteOn(midi);
+    const el = keyEls.get(midi);
+    if (el) el.classList.add('mm-active');
+    if (state.recording && source === 'user') {
+      state.recEvents.push({ t: performance.now() - state.recStart, on: true, midi });
+      state.openRecNotes.add(midi);
+    }
+  }
+  function stopNote(midi, source) {
+    if (!state.activeNotes.has(midi)) return;
+    state.activeNotes.delete(midi);
+    noteOff(midi);
+    const el = keyEls.get(midi);
+    if (el) el.classList.remove('mm-active');
+    if (state.recording && source === 'user') {
+      state.recEvents.push({ t: performance.now() - state.recStart, on: false, midi });
+      state.openRecNotes.delete(midi);
+    }
+  }
+  function allNotesOff() { [...state.activeNotes].forEach(m => stopNote(m, 'system')); }
+
+  // ---- Pointer events ----
+  pianoEl.addEventListener('pointerdown', e => {
+    const keyEl = e.target.closest('.mm-key');
+    if (!keyEl) return;
+    e.preventDefault();
+    initAudio();
+    if (state.ctx.state === 'suspended') state.ctx.resume();
+    const midi = Number(keyEl.dataset.midi);
+    try { keyEl.setPointerCapture(e.pointerId); } catch (err) {}
+    state.pointerNotes.set(e.pointerId, midi);
+    startNote(midi, 'user');
+  });
+  const releasePointer = e => {
+    const midi = state.pointerNotes.get(e.pointerId);
+    if (midi === undefined) return;
+    state.pointerNotes.delete(e.pointerId);
+    stopNote(midi, 'user');
+  };
+  pianoEl.addEventListener('pointerup', releasePointer);
+  pianoEl.addEventListener('pointercancel', releasePointer);
+  pianoEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---- Knobs ----
+  document.getElementById(`mm_vol_${phaseId}`).addEventListener('input', e => {
+    document.getElementById(`mm_volVal_${phaseId}`).textContent = e.target.value;
+    if (state.master) state.master.gain.value = Number(e.target.value) / 100;
+  });
+  document.getElementById(`mm_rev_${phaseId}`).addEventListener('input', e => {
+    document.getElementById(`mm_revVal_${phaseId}`).textContent = e.target.value;
+    if (state.wetGain) state.wetGain.gain.value = Number(e.target.value) / 100;
+  });
+  document.getElementById(`mm_vib_${phaseId}`).addEventListener('input', e => {
+    document.getElementById(`mm_vibVal_${phaseId}`).textContent = e.target.value;
+    if (state.lfoGain) state.lfoGain.gain.value = (Number(e.target.value) / 100) * 22;
+  });
+
+  // ---- Transport ----
+  const recBtn = document.getElementById(`mm_rec_${phaseId}`);
+  const playBtn = document.getElementById(`mm_play_${phaseId}`);
+  const stopBtn = document.getElementById(`mm_stop_${phaseId}`);
+  const clearBtn = document.getElementById(`mm_clear_${phaseId}`);
+  const statusEl = document.getElementById(`mm_status_${phaseId}`);
+  function setStatus(txt) { statusEl.textContent = txt; }
+  function formatTime(ms) {
+    const s = Math.floor(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function stopPlayback() {
+    state.playbackTimers.forEach(clearTimeout);
+    state.playbackTimers = [];
+    state.playing = false;
+    playBtn.classList.remove('mm-playing');
+    allNotesOff();
+  }
+  function startRecording() {
+    initAudio();
+    if (state.ctx.state === 'suspended') state.ctx.resume();
+    stopPlayback();
+    state.recEvents = [];
+    state.openRecNotes.clear();
+    state.recStart = performance.now();
+    state.recording = true;
+    recBtn.classList.add('mm-recording');
+    recBtn.innerHTML = '<span class="mm-dot"></span> Stoppen';
+    setStatus('● Opnemen…');
+  }
+  function stopRecording() {
+    if (!state.recording) return;
+    state.recording = false;
+    const t = performance.now() - state.recStart;
+    state.openRecNotes.forEach(m => state.recEvents.push({ t, on: false, midi: m }));
+    state.openRecNotes.clear();
+    recBtn.classList.remove('mm-recording');
+    recBtn.innerHTML = '<span class="mm-dot"></span> Opnemen';
+    const dur = state.recEvents.length ? state.recEvents[state.recEvents.length - 1].t : 0;
+    setStatus(state.recEvents.length
+      ? `Opgenomen: ${state.recEvents.filter(e => e.on).length} noten · ${formatTime(dur)}`
+      : 'Niets opgenomen');
+  }
+  function playRecording() {
+    if (state.recording) stopRecording();
+    if (state.recEvents.length === 0) { setStatus('Nog niets opgenomen'); return; }
+    stopPlayback();
+    initAudio();
+    if (state.ctx.state === 'suspended') state.ctx.resume();
+    state.playing = true;
+    playBtn.classList.add('mm-playing');
+    setStatus('▶ Afspelen…');
+    const events = state.recEvents.slice().sort((a, b) => a.t - b.t);
+    events.forEach(ev => {
+      state.playbackTimers.push(setTimeout(() => {
+        if (ev.on) startNote(ev.midi, 'playback');
+        else stopNote(ev.midi, 'playback');
+      }, ev.t));
+    });
+    const total = events[events.length - 1].t + 250;
+    state.playbackTimers.push(setTimeout(() => {
+      state.playing = false;
+      playBtn.classList.remove('mm-playing');
+      setStatus(`Klaar · ${formatTime(total)}`);
+    }, total));
+  }
+  recBtn.addEventListener('click', () => { state.recording ? stopRecording() : startRecording(); });
+  playBtn.addEventListener('click', playRecording);
+  stopBtn.addEventListener('click', () => {
+    if (state.recording) stopRecording();
+    stopPlayback();
+    setStatus('Gestopt');
+  });
+  clearBtn.addEventListener('click', () => {
+    stopPlayback();
+    if (state.recording) stopRecording();
+    state.recEvents = [];
+    setStatus('Wissen — klaar voor een nieuwe melodie');
+  });
+
+  // ---- Activering voor toetsenbord ----
+  const wrapEl = container.querySelector('.mm-wrap');
+  if (!mmActive) {
+    mmActive = state;
+    wrapEl.classList.add('mm-is-active');
+  }
+  wrapEl.addEventListener('pointerdown', () => {
+    if (mmActive !== state) {
+      mmActive = state;
+      document.querySelectorAll('.mm-wrap').forEach(w => w.classList.remove('mm-is-active'));
+      wrapEl.classList.add('mm-is-active');
+    }
   });
 }
 </script>

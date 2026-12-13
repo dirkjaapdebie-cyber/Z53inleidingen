@@ -470,6 +470,16 @@
   .mm-hint { font-size:.7rem; color:#8d9ab5; text-align:center;
     line-height:1.6; margin:0; }
   .mm-hint b { color:#cdd8ee; }
+
+  .mm-instrument { display:flex; gap:4px; background:rgba(0,0,0,.35);
+    padding:4px; border-radius:9px; border:1px solid rgba(255,255,255,.08); }
+  .mm-instrument button { font-family:inherit; font-size:.75rem; font-weight:700;
+    padding:6px 12px; border-radius:6px; border:none; cursor:pointer;
+    background:transparent; color:#8d9ab5; transition:.15s; }
+  .mm-instrument button:hover { color:#e8eefc; }
+  .mm-instrument button.mm-inst-active { background:linear-gradient(#3b4460,#2a3654);
+    color:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .mm-wrap.mm-piano-mode .mm-drawbars { opacity:.3; pointer-events:none; filter:grayscale(.7); }
 </style>
 </head>
 <body>
@@ -567,7 +577,7 @@
           <option value="website">🌐 Externe Website (iFrame)</option>
           <option value="digibord">🖊️ Digibord & Briefjes</option>
           <option value="image">🖼️ Afbeelding toevoegen</option>
-          <option value="melodymaker">🎹 Melodie Maker (Orgel)</option>
+          <option value="melodymaker">🎹 Melodie Maker (Orgel / Piano)</option>
         </optgroup>
         <optgroup label="25 Activerende Werkvormen">
           <option value="zweedse_methode">1. 💡❓🏹 Zweedse Methode</option>
@@ -2284,7 +2294,7 @@ function toBase64(file) {
 }
 
 // =====================================================
-// MELODIE MAKER (ORGEL) — als keuze-onderdeel
+// MELODIE MAKER (ORGEL + PIANO) — als keuze-onderdeel
 // =====================================================
 const MM_DRAWBAR_RATIOS = [0.5, 1.5, 1, 2, 3, 4, 5, 6, 8];
 const MM_DRAWBAR_NAMES = ["16'", "5⅓'", "8'", "4'", "2⅔'", "2'", "1⅗'", "1⅓'", "1'"];
@@ -2333,6 +2343,10 @@ function setupMelodyMaker(phaseId) {
   container.innerHTML = `
     <div class="mm-wrap">
       <div class="mm-panel">
+        <div class="mm-instrument" role="group" aria-label="Instrument">
+          <button type="button" data-inst="orgel" class="mm-inst-active">🎼 Orgel</button>
+          <button type="button" data-inst="piano">🎹 Piano</button>
+        </div>
         <div class="mm-drawbars" id="mm_drawbars_${phaseId}"></div>
         <div class="mm-knobs">
           <div class="mm-knob"><label>Volume</label>
@@ -2354,13 +2368,14 @@ function setupMelodyMaker(phaseId) {
         <div class="mm-piano" id="mm_piano_${phaseId}"></div>
       </div>
       <p class="mm-hint">
+        Kies bovenin tussen <b>orgel</b> en <b>piano</b>.<br>
         Toetsenbord — laag: <b>Z S X D C V G B H N J M</b> · midden: <b>Q 2 W 3 E R 5 T 6 Y 7 U</b> · hoog: <b>I 9 O 0 P</b><br>
         Klik eerst op de piano om te spelen met je toetsenbord. Of gebruik de muis / je vinger.
       </p>
     </div>
   `;
 
-  const $mm = id => document.getElementById(id);
+  const wrapEl = container.querySelector('.mm-wrap');
 
   // ---- Drawbars ----
   const drawbarsEl = document.getElementById(`mm_drawbars_${phaseId}`);
@@ -2427,6 +2442,7 @@ function setupMelodyMaker(phaseId) {
   // ---- State ----
   const state = {
     phaseId,
+    instrument: 'orgel',
     ctx: null,
     master: null, limiter: null, convolver: null, wetGain: null, lfo: null, lfoGain: null,
     drawbarLevels: MM_DRAWBAR_DEFAULT.slice(),
@@ -2492,9 +2508,9 @@ function setupMelodyMaker(phaseId) {
     state.lfo.connect(state.lfoGain);
     state.lfo.start();
   }
-  function noteOn(midi) {
-    initAudio();
-    if (state.ctx.state === 'suspended') state.ctx.resume();
+
+  // Orgelsynthese (additief via drawbars, met vibrato)
+  function noteOnOrgan(midi) {
     if (state.activeVoices.has(midi)) return;
     const freq = 440 * Math.pow(2, (midi - 69) / 12);
     const now = state.ctx.currentTime;
@@ -2520,8 +2536,53 @@ function setupMelodyMaker(phaseId) {
       oscs.push(osc);
       nodes.push(osc, g);
     });
-    state.activeVoices.set(midi, { gain: voiceGain, oscs, nodes });
+    state.activeVoices.set(midi, { gain: voiceGain, oscs, nodes, instrument: 'orgel' });
   }
+
+  // Piano-synthese (percussief, korte attack + lange decay, geen vibrato)
+  function noteOnPiano(midi) {
+    if (state.activeVoices.has(midi)) return;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const now = state.ctx.currentTime;
+    const voiceGain = state.ctx.createGain();
+    voiceGain.gain.setValueAtTime(0.0001, now);
+    voiceGain.gain.exponentialRampToValueAtTime(1, now + 0.004);
+    voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+    voiceGain.connect(state.master);
+    voiceGain.connect(state.convolver);
+
+    const oscs = [];
+    const nodes = [voiceGain];
+    const partials = [
+      { mult: 1, gain: 1.00, type: 'triangle', decay: 2.4 },
+      { mult: 2, gain: 0.38, type: 'sine',     decay: 1.6 },
+      { mult: 3, gain: 0.18, type: 'sine',     decay: 1.1 },
+      { mult: 4, gain: 0.08, type: 'sine',     decay: 0.7 },
+    ];
+    partials.forEach(p => {
+      const osc = state.ctx.createOscillator();
+      osc.type = p.type;
+      osc.frequency.value = freq * p.mult;
+      const g = state.ctx.createGain();
+      const peak = p.gain * MM_OSC_BASE_GAIN * 1.5;
+      g.gain.setValueAtTime(peak, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+      osc.connect(g);
+      g.connect(voiceGain);
+      osc.start(now);
+      oscs.push(osc);
+      nodes.push(osc, g);
+    });
+    state.activeVoices.set(midi, { gain: voiceGain, oscs, nodes, instrument: 'piano' });
+  }
+
+  function noteOn(midi) {
+    initAudio();
+    if (state.ctx.state === 'suspended') state.ctx.resume();
+    if (state.instrument === 'piano') noteOnPiano(midi);
+    else noteOnOrgan(midi);
+  }
+
   function noteOff(midi) {
     const v = state.activeVoices.get(midi);
     if (!v || !state.ctx) return;
@@ -2530,13 +2591,15 @@ function setupMelodyMaker(phaseId) {
     const g = v.gain.gain;
     g.cancelScheduledValues(now);
     g.setValueAtTime(Math.max(g.value, 0.0001), now);
-    g.exponentialRampToValueAtTime(0.0001, now + 0.09);
-    v.oscs.forEach(o => { try { o.stop(now + 0.14); } catch (e) {} });
+    const rel = v.instrument === 'piano' ? 0.14 : 0.09;
+    g.exponentialRampToValueAtTime(0.0001, now + rel);
+    v.oscs.forEach(o => { try { o.stop(now + rel + 0.05); } catch (e) {} });
     setTimeout(() => {
       v.oscs.forEach(o => { try { state.lfoGain.disconnect(o.detune); } catch (e) {} });
       v.nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
     }, 450);
   }
+
   function startNote(midi, source) {
     if (state.activeNotes.has(midi)) return;
     state.activeNotes.add(midi);
@@ -2582,6 +2645,20 @@ function setupMelodyMaker(phaseId) {
   pianoEl.addEventListener('pointerup', releasePointer);
   pianoEl.addEventListener('pointercancel', releasePointer);
   pianoEl.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---- Instrument-keuze ----
+  const instBtns = container.querySelectorAll('.mm-instrument button');
+  instBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inst = btn.dataset.inst;
+      if (state.instrument === inst) return;
+      allNotesOff();
+      state.instrument = inst;
+      instBtns.forEach(b => b.classList.toggle('mm-inst-active', b.dataset.inst === inst));
+      wrapEl.classList.toggle('mm-piano-mode', inst === 'piano');
+      setStatus(inst === 'piano' ? 'Piano — druk op een toets' : 'Orgel — druk op een toets');
+    });
+  });
 
   // ---- Knobs ----
   document.getElementById(`mm_vol_${phaseId}`).addEventListener('input', e => {
@@ -2678,7 +2755,6 @@ function setupMelodyMaker(phaseId) {
   });
 
   // ---- Activering voor toetsenbord ----
-  const wrapEl = container.querySelector('.mm-wrap');
   if (!mmActive) {
     mmActive = state;
     wrapEl.classList.add('mm-is-active');
